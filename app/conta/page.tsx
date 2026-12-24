@@ -1,0 +1,7 @@
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+export default async function Conta(){
+ const supabase=await createClient(); const {data:{user}}=await supabase.auth.getUser(); if(!user) redirect("/login");
+ const {data:orders}=await supabase.from("orders").select("id,status,amount_cents,created_at,order_items(id,product_name,delivered_key)").eq("user_id",user.id).order("created_at",{ascending:false});
+ return <main className="wrap section"><div className="eyebrow">ÁREA DO CLIENTE</div><h1 style={{fontFamily:"Space Grotesk"}}>Minha conta</h1><p className="muted">Pedidos e produtos digitais vinculados a {user.email}.</p><h2 style={{marginTop:35}}>Minhas compras</h2>{!orders?.length?<div className="empty">Você ainda não possui compras.</div>:orders.map(o=><article className="card" style={{marginTop:14}} key={o.id}><div className="row" style={{justifyContent:"space-between"}}><strong>Pedido #{o.id.slice(0,8)}</strong><span className="tag">{o.status}</span></div><p className="muted">{new Date(o.created_at).toLocaleString("pt-BR")} • R$ {(o.amount_cents/100).toFixed(2).replace(".",",")}</p>{o.order_items?.map((item:any)=><div key={item.id} style={{marginTop:15}}><strong>{item.product_name}</strong>{item.delivered_key?<p className="key">{item.delivered_key}</p>:<p className="muted">Aguardando confirmação do pagamento/entrega.</p>}</div>)}</article>)}</main>;
+}
